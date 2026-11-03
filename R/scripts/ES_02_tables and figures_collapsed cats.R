@@ -4,12 +4,11 @@
 # Inés Martínez Echagüe & Joanna R. Pepin
 #-------------------------------------------------------------------------------
 
-
 # Table 01 Descriptive Statistics of Respondent Characteristics ----------------
 
-tab01 <- data_svy %>%
+tab01 <- data_svy |>
   select("female", "married", "parent", 
-         "educat", "racecat", "age") %>%
+         "educat", "racecat", "age") |>
   tbl_svysummary(
     by    = female, 
     label = list(married         ~ "Married",
@@ -22,22 +21,22 @@ tab01 <- data_svy %>%
     value = list(married         = "Married",
                  parent          = "HH child"),
     statistic = list(all_continuous() ~ "{mean} ({sd})", all_categorical() ~ "{p}"),
-    digits = ~ c(2))  %>%
-  add_overall() %>%
+    digits = ~ c(2))  |>
+  add_overall() |>
   modify_header(
     label = '**Variable**',
     stat_0 ~ "**Overall**, N = {N_unweighted} ({style_percent(p)}%)",     
     stat_1 ~ "**Men**, N = {n_unweighted} ({style_percent(p)}%)",     
-    stat_2 ~ "**Women**, N = {n_unweighted} ({style_percent(p,digits = 1)}%)") %>%
-  as_flex_table() %>%
+    stat_2 ~ "**Women**, N = {n_unweighted} ({style_percent(p,digits = 1)}%)") |>
+  as_flex_table() |>
   add_footer_lines("Source: 2018 YouGov original survey.")
 
 tab01 # show table
 
 ## https://mran.microsoft.com/snapshot/2017-12-11/web/packages/officer/vignettes/word.html
-read_docx() %>% 
-  body_add_par("Table 1. Weighted descriptive statistics of the analytic sample") %>% 
-  body_add_flextable(value = tab01) %>% 
+read_docx() |> 
+  body_add_par("Table 1. Weighted descriptive statistics of the analytic sample") |> 
+  body_add_flextable(value = tab01) |> 
   print(target = file.path(outDir, "ES_table01.docx"))
 
 ### Cell sizes
@@ -48,10 +47,10 @@ counts <- as_tibble(xtabs(~ ideal_3 + female + married + parent + educat, data =
 cell_counts <- xtabs(~ ideal_3 + female + married + parent + educat, data = data)
 which(cell_counts < 5, arr.ind = TRUE)
 
-# Table 02 ---------------------------------------------------------------------
+# Supplementary Table A --------------------------------------------------------
 
-tab02 <- data_svy %>%
-  select("female", "ideal", "ideal6", "essentialism_N") %>%
+tabA <- data_svy |>
+  select("female", "ideal", "ideal6", "essentialism_N") |>
   tbl_svysummary(
     by    = female, 
     label = list(ideal           ~ "4-category work-family arrangement",
@@ -59,44 +58,44 @@ tab02 <- data_svy %>%
                  essentialism_N  ~ "Gender essentialism beliefs"),
     type  = list(essentialism_N  ~ "continuous"),
     statistic = list(all_continuous() ~ "{mean} ({sd})", all_categorical() ~ "{p}"),
-    digits = ~ c(2))  %>%
-  add_overall() %>%
+    digits = ~ c(2))  |>
+  add_overall() |>
   modify_header(
     label = '**Variable**',
     stat_0 ~ "**Overall**, N = {N_unweighted} ({style_percent(p)}%)",     
     stat_1 ~ "**Men**, N = {n_unweighted} ({style_percent(p)}%)",     
-    stat_2 ~ "**Women**, N = {n_unweighted} ({style_percent(p,digits = 1)}%)") %>%
-  as_flex_table() %>%
+    stat_2 ~ "**Women**, N = {n_unweighted} ({style_percent(p,digits = 1)}%)") |>
+  as_flex_table() |>
   add_footer_lines("Source: 2018 YouGov original survey.")
 
-tab02 # show table
+tabA # show table
 
 ## https://mran.microsoft.com/snapshot/2017-12-11/web/packages/officer/vignettes/word.html
-read_docx() %>% 
-  body_add_par("Table 2. Weighted bivariate statistics") %>% 
-  body_add_flextable(value = tab02) %>% 
-  print(target = file.path(outDir, "ES_table02.docx"))
+read_docx() |> 
+  body_add_par("Supplementary Table A. Weighted bivariate statistics") |> 
+  body_add_flextable(value = tabA) |> 
+  print(target = file.path(outDir, "ES_tableA.docx"))
 
-# Table 03 ---------------------------------------------------------------------
+# Table 02 ---------------------------------------------------------------------
 
 ## Set reference levels
 data$ideal <- relevel(data$ideal, ref = "Self-reliance")
 data$ideal_3 <- relevel(data$ideal_3, ref = "Self-reliance")
 
 ## Original 4 categories
-m1 <- multinom(ideal ~ female + married + parent + educat + racecat + age + essentialism_N, data, weights = weight)
+m1     <- multinom(ideal   ~ female + married + parent + educat + racecat + age + essentialism_N, data, weights = weight)
 m1_new <- multinom(ideal_3 ~ female + married + parent + educat + racecat + age + essentialism_N, data, weights = weight)
 
 ## 6 categories at same time
-m2 <- multinom(ideal6 ~ female + married + parent + educat + racecat + age + essentialism_N, data, weights = weight)
+m2     <- multinom(ideal6 ~ female + married + parent + educat + racecat + age + essentialism_N, data, weights = weight)
 m2_new <- multinom(ideal_4 ~ female + married + parent + educat + racecat + age + essentialism_N, data, weights = weight)
 
 ## Tidy and Relative Risk Ratios
 #m1_tidy <- tidy(m1, conf.int = TRUE, exponentiate = TRUE)
 #m2_tidy <- tidy(m2, conf.int = TRUE, exponentiate = TRUE)
 
-#m1_tidy %>% 
- # kable() %>% 
+#m1_tidy |> 
+ # kable() |> 
  # kable_styling("basic", full_width = FALSE)
 
 
@@ -127,8 +126,8 @@ or more"                            = "BA or more",
   "racecatOther"                    = "Other",
   "age"                             = "Age")
 
-## Produce Table 03
-tab03 <- modelsummary(
+## Produce Table 02
+tab02 <- modelsummary(
   panels,
   coef_map = coef_map1,
   shape = term + response ~ statistic,
@@ -138,21 +137,21 @@ tab03 <- modelsummary(
   statistic = NULL,
   stars = c("*" =.05, "**" = .01, "***" = .001),
   fmt = fmt_decimal(digits = 2, pdigits = 3),
-  output = "huxtable") %>%
-  huxtable::as_flextable() %>%
-  set_table_properties(layout = "autofit") %>%
-  add_footer_lines("Notes: Standard errors in parentheses. Models include demographic variables (see Appendix Table A).")
+  output = "huxtable") |>
+  huxtable::as_flextable() |>
+  set_table_properties(layout = "autofit") |>
+  add_footer_lines("Notes: Standard errors in parentheses. Models include demographic variables (see Appendix Table B).")
 
-tab03
+tab02
 
-read_docx() %>% 
-  body_add_par("Table 3. Multinomial Regression Models (Relative Risk Ratios)") %>% 
-  body_add_flextable(value = tab03) %>% 
-  print(target = file.path(outDir, "ES_table03.docx"))
+read_docx() |> 
+  body_add_par("Table 2. Multinomial Regression Models (Relative Risk Ratios)") |> 
+  body_add_flextable(value = tab02) |> 
+  print(target = file.path(outDir, "ES_table02.docx"))
 
 
-## Produce Appendix Table 01
-tabA <- modelsummary(
+## Produce Appendix Table B
+tabB <- modelsummary(
   panels,
   coef_map = coef_map2,
   shape = term + response ~ statistic,
@@ -162,21 +161,21 @@ tabA <- modelsummary(
   statistic = NULL,
   stars = c("*" =.05, "**" = .01, "***" = .001),
   fmt = fmt_decimal(digits = 2, pdigits = 3),
-  output = "huxtable") %>%
+  output = "huxtable") |>
   insert_row(c("Education (ref = high school or less)", " ", " ", " "), 
-             after = 13)  %>%
+             after = 13)  |>
   insert_row(c("Race/ethnicity (ref = White)", " ", " ", " "), 
-             after = 26) %>%
-  huxtable::as_flextable() %>%
-  set_table_properties(layout = "autofit") %>%
+             after = 26) |>
+  huxtable::as_flextable() |>
+  set_table_properties(layout = "autofit") |>
   add_footer_lines("Notes: Standard errors in parentheses. Models include gender and gender essentialism (see paper Table 2).")
 
-tabA
+tabB
 
-read_docx() %>% 
-  body_add_par("Appendix Table A. Multinomial Regression Models (Relative Risk Ratios)") %>% 
-  body_add_flextable(value = tabA) %>% 
-  print(target = file.path(outDir, "ES_tableA.docx"))
+read_docx() |> 
+  body_add_par("Appendix Table B. Multinomial Regression Models (Relative Risk Ratios)") |> 
+  body_add_flextable(value = tabA) |> 
+  print(target = file.path(outDir, "ES_tableB.docx"))
 
 
 # Figure 01 --------------------------------------------------------------------
@@ -198,7 +197,7 @@ pp2$female <- "All"
 ## Combine and clean the data sets
 data_fig1 <- do.call("rbind", list(pp1, pp1G, pp2, pp2G))
 
-data_fig1 <- data_fig1 %>%
+data_fig1 <- data_fig1 |>
   mutate(
     even = fct_case_when(
       group == "Self-reliance" | 
@@ -218,10 +217,10 @@ data_fig1 <- data_fig1 %>%
       group == "Even"          ~ "Even\nsharing"))
 
 ## Create fig
-fig1 <- data_fig1 %>%
+fig1 <- data_fig1 |>
   filter(
     model == "3 work-family arrangements" |
-      model == "Subset of\n'sharing' arrangement" & even == "sub-even") %>%
+      model == "Subset of\n'sharing' arrangement" & even == "sub-even") |>
   ggplot(aes(y = estimate, x = group, fill = fct_rev(female), ymin=conf.low, ymax=conf.high)) +
   geom_col(width = 0.6, position = position_dodge(0.7), colour="black") +
   geom_errorbar(width = 0.2, position = position_dodge(0.7), color="#707070") +
@@ -277,7 +276,7 @@ invisible(dev.off())
 ## Create predicted probabilities date sets
 data_fig2 <- avg_predictions(m2_new, variables = list(essentialism_N = c(1,2,3,4,5)))
 
-data_fig2 <- data_fig2 %>%
+data_fig2 <- data_fig2 |>
   mutate(
     group = fct_case_when(
       group == "Self-reliance" ~ "Self-reliance",
@@ -285,7 +284,7 @@ data_fig2 <- data_fig2 %>%
       group == "Specialized/Flexible"   ~ "Specialized/Flexible\nsharing",
       group == "Even"          ~ "Even\nsharing"))
 
-fig2 <- data_fig2 %>%
+fig2 <- data_fig2 |>
   ggplot(aes(x = essentialism_N, y = estimate, ymin=conf.low, ymax=conf.high)) +
   geom_line() +
   geom_errorbar(width = 0.2, color="grey40") +
@@ -330,7 +329,7 @@ invisible(dev.off())
 data_fig3 <- avg_predictions(m2, by = c("female", "essentialism_N"), 
                                 variables = list(essentialism_N = c(1,2,3,4,5)))
 
-data_fig3 <- data_fig3 %>%
+data_fig3 <- data_fig3 |>
   mutate(
     group = fct_case_when(
       group == "Self-reliance" ~ "Self-reliance",
@@ -342,7 +341,7 @@ data_fig3 <- data_fig3 %>%
       group == "Even"          ~ "Even\nsharing"))
 
 
-fig3 <- data_fig3 %>%
+fig3 <- data_fig3 |>
   ggplot(aes(y = estimate, x = essentialism_N, fill = female, ymin=conf.low, ymax=conf.high)) +
   geom_col(width = 0.6, position = position_dodge(0.7), colour="black") +
   geom_errorbar(width = 0.2, position = position_dodge(0.7), color="#707070") +
@@ -393,7 +392,7 @@ data_fig3_AME    <- avg_slopes(m2, by = c("essentialism_N"), variables = "female
                            newdata = datagrid(essentialism_N = c(1,2,3,4,5), 
                                               grid_type = "counterfactual"))
 
-data_fig3_AME %>%
+data_fig3_AME |>
   ggplot(aes(y = estimate, x = essentialism_N, ymin=conf.low, ymax=conf.high)) +
   geom_col(width = 0.6, position = position_dodge(0.7), colour="black") +
   geom_errorbar(width = 0.2, position = position_dodge(0.7), color="grey70") +

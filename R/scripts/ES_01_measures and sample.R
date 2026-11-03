@@ -4,7 +4,10 @@
 # Inés Martínez Echagüe & Joanna R. Pepin
 #-------------------------------------------------------------------------------
 
-# Project Environment ----------------------------------------------------------
+################################################################################
+# Project Environment 
+################################################################################
+
 ## The ES_00-1_setup and packages.R script should be run before this script
 
 # source(ES_00-1_setup and packages.R)
@@ -13,9 +16,9 @@
 data <- read_dta(file.path(dataDir, rawdata))   # load the raw data file
 
 ## Load the data and create a new df containing only the variables of interest.  
-data <- data %>%
+data <- data |>
   # Create an ID variable
-  mutate(ID = row_number()) %>%
+  mutate(ID = row_number()) |>
   select(caseid, weight,                              # Survey variables
          gender, birthyr, race, educ, employ,         # Demographic     
          marstat, child18,
@@ -28,11 +31,12 @@ data <- data %>%
 ## Sample size
 count(data)
 
+################################################################################
+# Prep the variables for analysis
+################################################################################
 
-# VARIABLES --------------------------------------------------------------------
-
-## Demographic Variables
-data <- data %>%
+## Demographic Variables -------------------------------------------------------
+data <- data |>
   mutate(
     # Gender
     female = fct_case_when(
@@ -82,8 +86,9 @@ data <- data %>%
     age2 = age^2)   
 
 
-## Project Variables
-data <- data %>%
+## Project Variables -----------------------------------------------------------
+
+data <- data |>
   mutate(
     # Current work-family arrangement (dum)
     wfaNow = fct_case_when(
@@ -155,116 +160,143 @@ data <- data %>%
       share3 == "Even"                          ~ "Even",
       TRUE                                      ~  NA_character_),
     # 1 missing case
-    essentialism = na_if(essentialism, 8))
+    essentialism_N = as.numeric(essentialism),
+    essentialism_N = na_if(essentialism_N, 8))
     
-# Prep scale variables
-data <- data %>%
-  # identify as numeric variables
-  mutate_at(c("essentialism", "scarce", "menlead", 
-              "fathers", "decisions", "time"), 
-            list(N = as.numeric)) %>%
-  # Standardize new variables
-  mutate(across(
-    .cols = contains('_N'), 
-    .fns = scale,
-    .names = "{.col}_std")) %>%
-  # Back to numeric variable
-  mutate(across(contains('_N'), \(x) as.numeric(x))) %>%
-  # Round to 2 decimal places
-  mutate(across(contains('_N_std'), \(x) round(x, 2)))
+# Prep scale variables ---------------------------------------------------------
 
+# No longer using scale, just essentialism variable
 
-# Sample -----------------------------------------------------------------------
-glimpse(data)
-
-## Original sample size
-count(data)
-
-## Missing data  
-colSums(is.na(data))
-
-data <- data %>%
-  # exclude cases missing on DVs
-  drop_na(c(essentialism, wfaNow, ideal6)) 
-
-# Analytic sample size
-count(data)
-
+# data <- data |>
+#   # identify as numeric variables
+#   mutate_at(c("essentialism", "scarce", "menlead", 
+#               "fathers", "decisions", "time"), 
+#             list(N = as.numeric)) |>
+#   # Standardize new variables
+#   mutate(across(
+#     .cols = contains('_N'), 
+#     .fns = scale,
+#     .names = "{.col}_std")) |>
+#   # Back to numeric variable
+#   mutate(across(contains('_N'), \(x) as.numeric(x))) |>
+#   # Round to 2 decimal places
+#   mutate(across(contains('_N_std'), \(x) round(x, 2)))
 
 ## Construct Scales ------------------------------------------------------------
 ### make after drop missing obvs
 
-cor_matrix <- cor(data[, c('essentialism_N', 'scarce_N', 'menlead_N', 'fathers_N',
-                           'decisions_N', 'time_N')], use = "pairwise.complete.obs")
-p0 <- ggcorrplot(cor_matrix, type = "lower", lab = TRUE)
+# cor_matrix <- cor(data[, c('essentialism_N', 'scarce_N', 'menlead_N', 'fathers_N',
+#                            'decisions_N', 'time_N')], use = "pairwise.complete.obs")
+# p0 <- ggcorrplot(cor_matrix, type = "lower", lab = TRUE)
+# 
+# p0
+# 
+# ggsave(file.path(here(outDir, figDir),"alphas.png"), p0, width = 6.5, height = 6.5, dpi = 300, bg = 'white')
+# 
+# # Generate the alphas
+# alphas_all <- data |>
+#   select('essentialism_N', 'scarce_N', 'menlead_N', 'fathers_N',
+#          'decisions_N', 'time_N') |>
+#   cov() |>
+#   psych::alpha(., check.keys = TRUE)
+# 
+# ## remove time
+# alphas_5 <- data |>
+#   select('essentialism_N', 'scarce_N', 'menlead_N', 'fathers_N',
+#          'decisions_N') |>
+#   cov() |>
+#   psych::alpha(., check.keys = TRUE)
+# 
+# ## remove time & fathers
+# alphas_4 <- data |>
+#   select('essentialism_N', 'scarce_N', 'menlead_N', 'decisions_N') |>
+#   cov() |>
+#   psych::alpha(., check.keys = TRUE)
+# 
+# index <- c('alphas_all', 'alphas_5', 'alphas_4')
+# alphas <- c(alphas_all$total$raw_alpha, alphas_5$total$raw_alpha, 
+#             alphas_4$total$raw_alpha)
+# alpha_df <- data.frame(index, alphas)
+# alpha_df$alphas <- round(alpha_df$alphas, digits = 2)
+# write_xlsx(alpha_df, path = file.path(outDir, "alphas.xlsx"))
+# 
+# remove(cor_matrix, alphas_all, alphas_5, alphas_4)
+# 
+# scoring_key = list(
+#   attitudes = c('essentialism_N', 'scarce_N', 'menlead_N', 'decisions_N'))
+# 
+# scales <- as_tibble(psych::scoreFast(
+#   keys   = scoring_key, 
+#   items  = data,
+#   totals = FALSE)) # average scores
+# 
+# data$attitudes      <- scales$`attitudes-A`
+# 
+# data <- data |>
+#   # Standardize new scale
+#   mutate(across(
+#     .cols = c('attitudes'), 
+#     .fns = scale,
+#     .names = "{.col}_std")) |>
+#   # Back to numeric variable
+#   mutate(across(c('attitudes_std'), as.numeric)) |>
+#   # Round to 2 decimal places
+#   mutate(across(c('attitudes_std'), round, 2))
 
-p0
+## Clean up global environment
+# remove(scoring_key, p0, scales, alpha_df)
 
-ggsave(file.path(here(outDir, figDir),"alphas.png"), p0, width = 6.5, height = 6.5, dpi = 300, bg = 'white')
-
-# Generate the alphas
-alphas_all <- data %>%
-  select('essentialism_N', 'scarce_N', 'menlead_N', 'fathers_N',
-         'decisions_N', 'time_N') %>%
-  cov() %>%
-  psych::alpha(., check.keys = TRUE)
-
-## remove time
-alphas_5 <- data %>%
-  select('essentialism_N', 'scarce_N', 'menlead_N', 'fathers_N',
-         'decisions_N') %>%
-  cov() %>%
-  psych::alpha(., check.keys = TRUE)
-
-## remove time & fathers
-alphas_4 <- data %>%
-  select('essentialism_N', 'scarce_N', 'menlead_N', 'decisions_N') %>%
-  cov() %>%
-  psych::alpha(., check.keys = TRUE)
-
-index <- c('alphas_all', 'alphas_5', 'alphas_4')
-alphas <- c(alphas_all$total$raw_alpha, alphas_5$total$raw_alpha, 
-            alphas_4$total$raw_alpha)
-alpha_df <- data.frame(index, alphas)
-alpha_df$alphas <- round(alpha_df$alphas, digits = 2)
-write_xlsx(alpha_df, path = file.path(outDir, "alphas.xlsx"))
-
-remove(cor_matrix, alphas_all, alphas_5, alphas_4)
-
-scoring_key = list(
-  attitudes = c('essentialism_N', 'scarce_N', 'menlead_N', 'decisions_N'))
-
-scales <- as_tibble(psych::scoreFast(
-  keys   = scoring_key, 
-  items  = data,
-  totals = FALSE)) # average scores
-
-data$attitudes      <- scales$`attitudes-A`
-
-data <- data %>%
-# Standardize new scale
-mutate(across(
-  .cols = c('attitudes'), 
-  .fns = scale,
-  .names = "{.col}_std")) %>%
-  # Back to numeric variable
-  mutate(across(c('attitudes_std'), as.numeric)) %>%
-  # Round to 2 decimal places
-  mutate(across(c('attitudes_std'), round, 2))
-
+################################################################################
+# Sample 
+################################################################################
 
 # Keep processed project variables ---------------------------------------------
-data <- data %>%
+data <- data |>
   select(caseid, weight, female, married, parent, educat, edu_d, racecat, age,
          age2, fulltime, wfa3Now, evermar,
          wfaNow, ideal, ideal6, share, share3, ideal_3, ideal_4,
-         attitudes, essentialism_N, scarce_N, menlead_N, fathers_N, decisions_N, time_N)
+         essentialism_N)
 
-## Clean up global environment
-remove(scoring_key, p0, scales, alpha_df)
+glimpse(data)
+
+## Sample flow -----------------------------------------------------------------
+df1 <- data |>
+  drop_na(ideal)
+
+df2 <- df1 |>
+  drop_na(female, married, parent, 
+          educat, racecat, age)
+
+df3 <- df2 |>
+  drop_na(essentialism_N)
+
+sample_flow <- tibble(
+  Step = c(
+    "Original sample",
+    "Not missing DV",
+    "Not missing demo",
+    "Not missing essentialism"
+  ),
+  Remaining = c(
+    nrow(data),
+    nrow(df1),
+    nrow(df2),
+    nrow(df3)
+  )
+) |>
+  mutate(
+    Lost = dplyr::lag(Remaining) - Remaining,
+    Lost = replace_na(Lost, 0),
+    Pct_Lost = round(100 * Lost / dplyr::lag(Remaining), 1)
+  )
+
+sample_flow
+
+data <- df3 # analytic sample
+
 
 # Create survey data -----------------------------------------------------------
-data_svy <- data %>%
+data_svy <- data |>
   # weight data
   as_survey_design(id = 1,
                    weights = weight)

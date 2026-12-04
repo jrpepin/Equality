@@ -327,6 +327,54 @@ agg_tiff(filename = file.path(here(outDir, figDir), "fig2.tif"),
 plot(fig2)
 invisible(dev.off())
 
+
+## Test of unspecified sharing and gender essentialism -------------------------
+
+## Create predicted probabilities date sets
+data_figA <- avg_predictions(m1, variables = list(essentialism_N = c(1,2,3,4,5)),
+                                 wts = data$weight)
+
+data_figA <- data_figA |>
+  mutate(
+    group = fct_case_when(
+      group == "Self-reliance" ~ "Self-reliance",
+      group == "Provider"      ~ "Provider",
+      group == "Homemaker"     ~ "Homemaker",
+      group == "Sharing"       ~ "Sharing\n(unspecified)")
+    )
+    
+    figA <- data_figA |>
+      ggplot(aes(x = essentialism_N, y = estimate, ymin=conf.low, ymax=conf.high)) +
+      geom_line() +
+      geom_errorbar(width = 0.2, color="grey40") +
+      geom_point() +
+      facet_wrap("group", ncol = 3) +
+      theme_minimal() +
+      ylim(0, 0.8) +
+      theme(
+        text                = element_text(size=12, family = "serif"),
+        axis.text           = element_text(size=12, family = "serif"), 
+        legend.text         = element_text(size=12, family = "serif"),
+        panel.grid.minor    = element_blank(),
+        panel.grid.major.x  = element_blank(),
+        axis.line           = element_line(), 
+        strip.text          = element_text(face = "bold",    size=12, family = "serif"),
+        axis.text.y         = element_text(colour = "black", size=12, family = "serif"),
+        axis.text.x         = element_text(colour = "black", size=12, family = "serif"),
+        axis.ticks.y        = element_blank(),  #remove y axis ticks
+        plot.subtitle       = element_text(face = "italic", color = "#707070"),
+        plot.caption        = element_text(face = "italic", color = "#707070"),
+        plot.title          = ggtext::element_markdown(),
+        plot.title.position = "plot") +
+      labs(
+        #   title    = "XXX",
+        #   subtitle = "YYY",
+        #   caption  = "Note: ZZZ",
+        x        = "Gender essentialism", 
+        y        = NULL) 
+    
+figA
+
 # Figure 03 --------------------------------------------------------------------
 
 ## Create predicted probabilities date sets (for reference)
